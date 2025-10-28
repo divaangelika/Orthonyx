@@ -1,0 +1,5 @@
+.env
+butterfly/
+__pycache__/
+*.pyc
+symptom_checker.db

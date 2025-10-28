@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>AI Symptom Checker</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 30px;
+            color: #333;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        form {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 500px;
+            margin: 20px auto;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            margin-top: 15px;
+            width: 100%;
+            padding: 10px;
+            background-color: #2c7be5;
+            color: white;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            /* cursor: pointer; */
+            /* transition: background-color 0.25s; */
+        }
+
+        button:hover {
+            background-color: #1a66d1;
+        }
+
+        .logout-btn {
+            /* background-color: #e74c3c; */
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-weight: 600;
+            width: auto;
+            /* transition: background-color 0.2s ease; */
+        }
+
+        a {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            text-decoration: none;
+            color: #2c7be5;
+            font-weight: 600;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        #result {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 30px auto;
+            max-width: 500px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            line-height: 1.6;
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="user-info" id="userInfo"></div>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+    </header>
+
+    <h2>AI Symptom Checker</h2>
+
+    <form id="symptomForm">
+        <label>Age:</label>
+        <input type="number" name="age" required>
+
+        <label>Sex:</label>
+        <select name="sex">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+        </select>
+
+        <label>Symptoms:</label>
+        <textarea name="symptoms" rows="3"></textarea>
+
+        <label>Duration:</label>
+        <input type="text" name="duration" placeholder="e.g., 3 days">
+
+        <label>Severity (1–10):</label>
+        <input type="number" name="severity" min="1" max="10" value="5">
+
+        <button type="submit">Check</button>
+    </form>
+
+    <a href="/history">View History</a>
+
+    <div id="result"></div>
+
+    <!-- CDN untuk render Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+
+    <script>
+        // 🔐 Cek apakah user sudah login
+        const username = localStorage.getItem("username");
+        const apiKey = localStorage.getItem("api_key");
+
+        if (!username || !apiKey) {
+            alert("Please log in first.");
+            window.location.href = "/login"; // redirect ke login kalau belum login
+        } else {
+            document.getElementById("userInfo").textContent = `You are signed in as: ${username}`;
+        }
+
+        // 🚪 Tombol Logout
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            await fetch("/auth/logout", { method: "POST" });
+            localStorage.removeItem("username");
+            localStorage.removeItem("api_key");
+            alert("You have been logged out.");
+            window.location.href = "/login";
+        });
+
+        // 🧠 Event listener untuk form symptom check
+        document.getElementById("symptomForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target));
+
+            const resp = await fetch("/symptom/symptom-check", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-api-key": localStorage.getItem("api_key")
+                },
+                body: JSON.stringify(data)
+            });
+
+            const json = await resp.json();
+            if (resp.ok) {
+                const markdown = json.analysis || "No analysis result.";
+                const html = DOMPurify.sanitize(marked.parse(markdown));
+                document.getElementById("result").innerHTML = `
+                    <h3>Analysis Result:</h3>
+                    ${html}
+                `;
+            } else {
+                alert(json.detail || "Failed to analyze symptom.");
+            }
+        });
+    </script>
+
+</body>
+
+</html>
